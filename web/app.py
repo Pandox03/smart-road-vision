@@ -27,6 +27,30 @@ RUNS.mkdir(parents=True, exist_ok=True)
 
 BUILD_ID = "violations-table-20261210"
 
+
+def _patch_lap_fallback() -> None:
+    """Fallback to SciPy linear_sum_assignment if Windows Smart App Control blocks _lapjv.pyd."""
+    try:
+        import lap
+
+        _ = lap.lapjv  # triggers lazy DLL load
+    except Exception:  # noqa: BLE001
+        try:
+            from ultralytics.trackers.utils import matching
+
+            _orig = matching.linear_assignment
+
+            def _safe_linear_assignment(cost_matrix, thresh, use_lap=True):
+                return _orig(cost_matrix, thresh, use_lap=False)
+
+            matching.linear_assignment = _safe_linear_assignment
+            print("Note: _lapjv DLL blocked by OS policy — using SciPy fallback for ByteTrack")
+        except Exception:  # noqa: BLE001
+            pass
+
+
+_patch_lap_fallback()
+
 # COCO class ids we care about for road traffic
 COCO_ROAD_CLASSES = [0, 1, 2, 3, 5, 7]  # person, bicycle, car, motorcycle, bus, truck
 # Fine-tuned sign/light classes (skip person/car/... — COCO handles those better)
@@ -141,6 +165,14 @@ def overlay_sign_boxes(frame: np.ndarray, result) -> np.ndarray:
             cv2.LINE_AA,
         )
     return out
+
+
+@app.errorhandler(Exception)
+def handle_unexpected_error(exc: Exception):
+    """Always return JSON for /api/* errors instead of an HTML 500 page."""
+    if request.path.startswith("/api/"):
+        return jsonify({"error": f"{type(exc).__name__}: {exc}"}), 500
+    raise exc
 
 
 @app.get("/")
