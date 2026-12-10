@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Large / generated data (re-download or regenerate locally)
+data/
+outputs/
+runs/
+tools/
+
+# Secrets / local config
+.env
+.env.*
+kaggle.json
+*.key
+*.pem
+
+# Editors / OS
+.vscode/
+.idea/
+.cursor/
+Thumbs.db
+.DS_Store
+
+# Caches
+*.cache
+.ipynb_checkpoints/

@@ -1,0 +1,30 @@
+# Smart Road Vision — Phase 1 dependencies
+# Install with:  py -3.12 -m pip install -r requirements.txt
+# (Prefer Python 3.10–3.12; 3.14 is too new for stable Torch/Ultralytics)
+
+# --- Core deep learning / detection ---
+torch>=2.1.0
+torchvision>=0.16.0
+ultralytics>=8.3.0
+
+# --- Video & image processing ---
+opencv-python>=4.8.0
+numpy>=1.24.0,<2.3.0
+Pillow>=10.0.0
+
+# --- Tracking helpers (used by Ultralytics ByteTrack/BoT-SORT) ---
+lapx>=0.5.2
+scipy>=1.11.0
+
+# --- OCR (plate text ONLY after violation) ---
+easyocr>=1.7.0
+
+# --- Data / reports / config ---
+pandas>=2.0.0
+PyYAML>=6.0
+tqdm>=4.66.0
+matplotlib>=3.7.0
+seaborn>=0.13.0
+
+# --- Optional light demo UI ---
+streamlit>=1.28.0

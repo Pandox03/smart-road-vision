@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cahier des Charges — Smart Road Vision | EMSI</title>
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap");
+
+    :root {
+      --emsi-green: #1f6b3a;
+      --emsi-green-dark: #164d2a;
+      --emsi-green-soft: #e8f3ec;
+      --ink: #1a1a1a;
+      --muted: #555;
+      --line: #cfd8d2;
+      --page-w: 210mm;
+      --page-h: 297mm;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: #e9ece8;
+      font-family: "Source Sans 3", "Segoe UI", sans-serif;
+      font-size: 11.5pt;
+      line-height: 1.55;
+    }
+
+    .page {
+      width: var(--page-w);
+      min-height: var(--page-h);
+      margin: 18px auto;
+      background: #fff;
+      position: relative;
+      box-shadow: 0 10px 30px rgba(0,0,0,.12);
+      overflow: hidden;
+    }
+
+    /* ---------- COVER ---------- */
+    .cover {
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      min-height: var(--page-h);
+    }
+
+    .corner-tl {
+      position: absolute;
+      top: 0; left: 0;
+      width: 0; height: 0;
+      border-top: 210px solid var(--emsi-green);
+      border-right: 210px solid transparent;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .corner-br {
+      position: absolute;
+      bottom: 0; right: 0;
+      width: 0; height: 0;
+      border-bottom: 170px solid var(--emsi-green);
+      border-left: 170px solid transparent;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .cover-top {
+      position: relative;
+      z-index: 3;
+      padding: 36px 48px 0 48px;
+      display: flex;
+      justify-content: flex-start;
+      align-items: flex-start;
+    }
+    .cover-logo {
+      height: 90px;
+      width: auto;
+      object-fit: contain;
+      /* sit fully to the right of the green triangle */
+      margin-left: 130px;
+      margin-top: 10px;
+    }
+
+    .cover-center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 8px 64px 0;
+      position: relative;
+      z-index: 2;
+    }
+
+    .doc-type {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 30pt;
+      font-weight: 700;
+      letter-spacing: .06em;
+      margin: 0 0 16px;
+      color: var(--ink);
+      text-transform: uppercase;
+    }
+    .filiere {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-style: italic;
+      font-size: 13.5pt;
+      color: #333;
+      margin: 0 0 34px;
+      max-width: 540px;
+    }
+    .project-title {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 20pt;
+      font-weight: 700;
+      margin: 0 0 14px;
+      line-height: 1.25;
+      max-width: 560px;
+    }
+    .divider {
+      width: 80px;
+      height: 1.5px;
+      background: #222;
+      margin: 10px auto 18px;
+      border: 0;
+    }
+    .project-subtitle {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 12.5pt;
+      color: #333;
+      margin: 0;
+      max-width: 520px;
+      line-height: 1.45;
+    }
+
+    .cover-bottom {
+      position: relative;
+      z-index: 3;
+      padding: 0 56px;
+      margin-bottom: 96px;
+    }
+    .meta-block {
+      font-size: 11.5pt;
+      line-height: 1.75;
+    }
+    .meta-block strong { font-weight: 700; }
+    .meta-block .label {
+      display: inline-block;
+      min-width: 118px;
+      font-weight: 700;
+    }
+    .year-badge {
+      position: absolute;
+      left: 50%;
+      bottom: 28px;
+      transform: translateX(-50%);
+      z-index: 3;
+      text-align: center;
+      font-size: 11pt;
+      color: var(--muted);
+      width: max-content;
+    }
+    .year-badge span {
+      display: block;
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 16pt;
+      font-weight: 700;
+      color: var(--emsi-green-dark);
+      margin-top: 4px;
+      letter-spacing: .02em;
+    }
+
+    /* ---------- CONTENT PAGES ---------- */
+    .content {
+      padding: 36px 48px 64px;
+    }
+    .content h1 {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 20pt;
+      color: var(--emsi-green-dark);
+      margin: 0 0 12px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid var(--emsi-green);
+    }
+    .content h2 {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 14pt;
+      color: var(--emsi-green-dark);
+      margin: 16px 0 8px;
+    }
+    .content h3 {
+      font-size: 12pt;
+      color: #244;
+      margin: 16px 0 8px;
+      font-weight: 700;
+    }
+    .content p { margin: 0 0 10px; text-align: justify; }
+    .content ul, .content ol { margin: 0 0 12px; padding-left: 22px; }
+    .content li { margin-bottom: 5px; }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 10px;
+      margin-bottom: 22px;
+      font-size: 9.5pt;
+      color: var(--muted);
+    }
+    .page-header img { height: 28px; }
+    .page-footer {
+      position: absolute;
+      left: 48px; right: 48px; bottom: 22px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 9pt;
+      color: var(--muted);
+      border-top: 1px solid var(--line);
+      padding-top: 8px;
+    }
+
+    .toc a {
+      color: var(--ink);
+      text-decoration: none;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 7px 0;
+      border-bottom: 1px dotted var(--line);
+    }
+    .toc a:hover { color: var(--emsi-green); }
+    .toc .num {
+      font-weight: 700;
+      color: var(--emsi-green-dark);
+      min-width: 1.6em;
+    }
+    .toc-row { display: flex; gap: 10px; width: 100%; align-items: baseline; }
+    .toc-title { flex: 1; }
+    .toc-dots {
+      flex: 1;
+      border-bottom: 1px dotted #bbb;
+      margin: 0 8px 4px;
+      min-width: 24px;
+    }
+
+    .vision-box {
+      background: linear-gradient(135deg, #f4faf6, #eef6f1);
+      border-left: 4px solid var(--emsi-green);
+      padding: 14px 16px;
+      margin: 14px 0 18px;
+      border-radius: 0 6px 6px 0;
+    }
+    .vision-box p { margin: 0; font-style: italic; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 14px;
+      font-size: 10pt;
+    }
+    th, td {
+      border: 1px solid var(--line);
+      padding: 6px 8px;
+      vertical-align: top;
+      text-align: left;
+    }
+    th {
+      background: var(--emsi-green);
+      color: #fff;
+      font-weight: 600;
+    }
+    tr:nth-child(even) td { background: #f7faf8; }
+
+    .tag {
+      display: inline-block;
+      background: var(--emsi-green-soft);
+      color: var(--emsi-green-dark);
+      border: 1px solid #b7d4c2;
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-size: 9.5pt;
+      font-weight: 600;
+      margin-right: 4px;
+    }
+
+    .req-id {
+      font-family: ui-monospace, Consolas, monospace;
+      font-weight: 700;
+      color: var(--emsi-green-dark);
+      white-space: nowrap;
+    }
+
+    .phase {
+      display: grid;
+      grid-template-columns: 110px 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      background: #fafcfa;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+    .phase-badge {
+      background: var(--emsi-green);
+      color: #fff;
+      font-weight: 700;
+      font-size: 10pt;
+      text-align: center;
+      padding: 10px 6px;
+      border-radius: 4px;
+      align-self: start;
+      line-height: 1.3;
+    }
+
+    .arch {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 9.5pt;
+      background: #f4f6f5;
+      border: 1px solid var(--line);
+      padding: 14px;
+      white-space: pre;
+      overflow-x: auto;
+      line-height: 1.35;
+      border-radius: 6px;
+      margin: 12px 0 18px;
+    }
+
+    .privacy {
+      background: #fff8f0;
+      border: 1px solid #e8c9a0;
+      border-left: 4px solid #c47a18;
+      padding: 12px 14px;
+      margin: 14px 0;
+      border-radius: 0 6px 6px 0;
+    }
+
+    @media print {
+      body { background: #fff; }
+      .page {
+        margin: 0;
+        box-shadow: none;
+        page-break-after: always;
+        break-after: page;
+        width: 210mm;
+        height: 297mm;
+        min-height: 297mm;
+        max-height: 297mm;
+        overflow: hidden;
+      }
+      .page:last-child { page-break-after: auto; break-after: auto; }
+      a { text-decoration: none; color: inherit; }
+    }
+
+    @page { size: A4; margin: 0; }
+  </style>
+</head>
+<body>
+
+  <!-- ===================== PAGE 1 : COUVERTURE ===================== -->
+  <section class="page cover" aria-label="Page de garde">
+    <div class="corner-tl" aria-hidden="true"></div>
+    <div class="corner-br" aria-hidden="true"></div>
+
+    <div class="cover-top">
+      <img class="cover-logo" src="assets/emsi-logo.png" alt="EMSI — École Marocaine des Sciences de l'Ingénieur" />
+    </div>
+
+    <div class="cover-center">
+      <h1 class="doc-type">Cahier des Charges</h1>
+      <p class="filiere">5ème année en ingénierie informatique et réseaux,<br />option IA et Data</p>
+      <h2 class="project-title">PFA — Smart Road Vision<br />Détection d’objets routiers et d’infractions par vision par ordinateur</h2>
+      <hr class="divider" />
+      <p class="project-subtitle">
+        Pipeline hors-ligne d’analyse vidéo : détection, suivi, estimation de vitesse,
+        détection d’infractions, et enregistrement de plaque uniquement en cas de violation.
+      </p>
+    </div>
+
+    <div class="cover-bottom">
+      <div class="meta-block">
+        <div><span class="label">Réalisé par :</span> Mr Imad GUIDOUH</div>
+        <div style="padding-left:118px">Mr Zakaria BEJGANA</div>
+        <div style="margin-top:10px"><span class="label">Encadrante :</span> Mme Karboub KAOUTAR</div>
+      </div>
+    </div>
+
+    <div class="year-badge">
+      Année universitaire
+      <span>2026 — 2027</span>
+    </div>
+  </section>
+
+  <!-- ===================== PAGE 2 : SOMMAIRE ===================== -->
+  <section class="page">
+    <div class="content">
+      <div class="page-header">
+        <img src="assets/emsi-logo.png" alt="EMSI" />
+        <span>Cahier des Charges — Smart Road Vision</span>
+      </div>
+
+      <h1>Sommaire</h1>
+      <nav class="toc">
+        <a href="#s1"><span class="toc-row"><span class="num">1.</span><span class="toc-title">Introduction et contexte</span></span></a>
+        <a href="#s2"><span class="toc-row"><span class="num">2.</span><span class="toc-title">Vision générale du projet</span></span></a>
+        <a href="#s3"><span class="toc-row"><span class="num">3.</span><span class="toc-title">Objectifs</span></span></a>
+        <a href="#s4"><span class="toc-row"><span class="num">4.</span><span class="toc-title">Périmètre et hors-périmètre</span></span></a>
+        <a href="#s5"><span class="toc-row"><span class="num">5.</span><span class="toc-title">Acteurs et parties prenantes</span></span></a>
+        <a href="#s6"><span class="toc-row"><span class="num">6.</span><span class="toc-title">Besoins fonctionnels</span></span></a>
+        <a href="#s7"><span class="toc-row"><span class="num">7.</span><span class="toc-title">Besoins non fonctionnels</span></span></a>
+        <a href="#s8"><span class="toc-row"><span class="num">8.</span><span class="toc-title">Contraintes et hypothèses</span></span></a>
+        <a href="#s9"><span class="toc-row"><span class="num">9.</span><span class="toc-title">Architecture et approche technique</span></span></a>
+        <a href="#s10"><span class="toc-row"><span class="num">10.</span><span class="toc-title">Données et confidentialité</span></span></a>
+        <a href="#s11"><span class="toc-row"><span class="num">11.</span><span class="toc-title">Phasage et planning prévisionnel</span></span></a>
+        <a href="#s12"><span class="toc-row"><span class="num">12.</span><span class="toc-title">Livrables</span></span></a>
+        <a href="#s13"><span class="toc-row"><span class="num">13.</span><span class="toc-title">Critères d’acceptation</span></span></a>
+        <a href="#s14"><span class="toc-row"><span class="num">14.</span><span class="toc-title">Risques et mitigation</span></span></a>
+        <a href="#s15"><span class="toc-row"><span class="num">15.</span><span class="toc-title">Conclusion</span></span></a>
+      </nav>
+    </div>
+    <div class="page-footer"><span>EMSI — IA &amp; Data</span><span>2</span></div>
+  </section>
+
+  <!-- ===================== PAGE 3 ===================== -->
+  <section class="page">
+    <div class="content">
+      <div class="page-header">
+        <img src="assets/emsi-logo.png" alt="EMSI" />
+        <span>Cahier des Charges — Smart Road Vision</span>
+      </div>
+
+      <h1 id="s1">1. Introduction et contexte</h1>
+      <p>
+        La sécurité routière sur autoroute et voies rapides repose encore largement sur
+        une surveillance humaine limitée. Les caméras embarquées (dashcams) et les
+        enregistrements vidéo constituent une source riche d’information pour analyser
+        le comportement des véhicules : insertion dangereuse, franchissement de ligne
+        continue, vitesse excessive relative, etc.
+      </p>
+      <p>
+        Ce Projet de Fin d’Année (PFA) propose un système de <strong>vision par ordinateur</strong>
+        capable d’analyser des vidéos enregistrées afin de détecter les objets de la scène
+        routière, estimer le comportement des véhicules et signaler les infractions.
+        À terme, le concept vise une exploitation à partir de caméras de voiture ;
+        <strong>la phase actuelle se limite à l’entraînement du modèle et au traitement hors-ligne
+        de vidéos fournies</strong> (pas de caméra temps réel).
+      </p>
+      <p>
+        Les données d’entraînement et de test seront fournies par l’encadrante.
+        Leur état (annoté ou non) sera évalué à réception, et un pipeline de préparation /
+        annotation sera prévu si nécessaire.
+      </p>
+
+      <h1 id="s2">2. Vision générale du projet</h1>
+      <div class="vision-box">
+        <p>
+          « Observer la route comme un copilote intelligent : comprendre qui fait quoi,
+          à quelle vitesse, sur quelle voie — et n’identifier une plaque que lorsqu’une
+          infraction est réellement constatée. »
+        </p>
+      </div>
+      <p>
+        Le système analyse une vidéo routière et produit une scène enrichie :
+      </p>
+      <ul>
+        <li>détection des <strong>véhicules</strong> (voiture, camion, bus, moto…) ;</li>
+        <li>détection des <strong>éléments de chaussée</strong> (lignes de voie, continue / discontinue) ;</li>
+        <li>localisation des <strong>plaques</strong> (boîtes englobantes) ;</li>
+        <li><strong>suivi</strong> temporel des véhicules et estimation de <strong>vitesse</strong> ;</li>
+        <li>application de <strong>règles d’infraction</strong> (ex. insertion agressive, franchissement de ligne) ;</li>
+        <li><strong>OCR de plaque uniquement si une infraction est confirmée</strong>.</li>
+      </ul>
+      <p>
+        Ainsi, le projet allie performance de détection et respect de la vie privée :
+        pas d’enregistrement systématique des plaques.
+      </p>
+    </div>
+    <div class="page-footer"><span>EMSI — IA &amp; Data</span><span>3</span></div>
+  </section>
+
+  <!-- ===================== PAGE 4 ===================== -->
+  <section class="page">
+    <div class="content">
+      <div class="page-header">
+        <img src="assets/emsi-logo.png" alt="EMSI" />
+        <span>Cahier des Charges — Smart Road Vision</span>
+      </div>
+
+      <h1 id="s3">3. Objectifs</h1>
+      <h2>3.1 Objectif général</h2>
+      <p>
+        Concevoir et entraîner un pipeline de vision par ordinateur permettant la détection
+        d’objets routiers et la caractérisation d’infractions à partir de vidéos enregistrées.
+      </p>
+
+      <h2>3.2 Objectifs spécifiques</h2>
+      <ol>
+        <li>Mettre en place un jeu de données exploitable à partir des vidéos / images fournies.</li>
+        <li>Entraîner un modèle de détection multi-classes (véhicules, lignes, plaques).</li>
+        <li>Assurer le suivi des véhicules et une estimation de vitesse (absolue ou relative).</li>
+        <li>Implémenter un moteur de règles d’infractions basé sur trajectoires et géométrie de voie.</li>
+        <li>Déclencher l’identification de plaque <em>uniquement</em> après confirmation d’infraction.</li>
+        <li>Produire des livrables démontrables : vidéo annotée + rapport d’événements.</li>
+      </ol>
+
+      <h1 id="s4">4. Périmètre et hors-périmètre</h1>
+      <h2>4.1 Dans le périmètre (Phase 1)</h2>
+      <ul>
+        <li>Traitement <span class="tag">hors-ligne</span> de vidéos enregistrées</li>
+        <li>Entraînement / fine-tuning du modèle de détection</li>
+        <li>Détection véhicules, lignes de voie, plaques (bbox)</li>
+        <li>Tracking, estimation de vitesse, règles d’infraction de base</li>
+        <li>OCR plaque conditionnel (violation uniquement)</li>
+        <li>Export vidéo annotée + journal JSON/CSV</li>
+      </ul>
+
+      <h2>4.2 Hors périmètre (phases ultérieures)</h2>
+      <ul>
+        <li>Streaming temps réel depuis caméra embarquée</li>
+        <li>Application mobile conducteur / backend cloud d’amende</li>
+        <li>Décision juridique ou PV automatisé opposable</li>
+        <li>Calibration métrique parfaite sans paramètres caméra (sauf si fournis)</li>
+      </ul>
+    </div>
+    <div class="page-footer"><span>EMSI — IA &amp; Data</span><span>4</span></div>
+  </section>
+
+  <!-- ===================== PAGE 5 ===================== -->
+  <section class="page">
+    <div class="content">
+      <div class="page-header">
+        <img src="assets/emsi-logo.png" alt="EMSI" />
+        <span>Cahier des Charges — Smart Road Vision</span>
+      </div>
+
+      <h1 id="s5">5. Acteurs et parties prenantes</h1>
+      <table>
+        <thead>
+          <tr>
+            <th>Acteur</th>
+            <th>Rôle</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Mr Imad GUIDOUH</td>
+            <td>Étudiant — conception, vision par ordinateur, entraînement, pipeline</td>
+          </tr>
+          <tr>
+            <td>Mr Zakaria BEJGANA</td>
+            <td>Étudiant — conception, vision par ordinateur, entraînement, pipeline</td>
+          </tr>
+          <tr>
+            <td>Mme Karboub KAOUTAR</td>
+            <td>Encadrante — validation scientifique, fourniture des données, suivi</td>
+          </tr>
+          <tr>
+            <td>EMSI</td>
+            <td>Cadre académique du PFA (IA &amp; Data)</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h1 id="s6">6. Besoins fonctionnels</h1>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Exigence</th>
+            <th>Priorité</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="req-id">RF-01</td>
+            <td>Importer et lire une vidéo enregistrée (MP4/AVI…)</td>
+            <td>Must</td>
+          </tr>
+          <tr>
+            <td class="req-id">RF-02</td>
+            <td>Détecter les véhicules présents dans la scène</td>
+            <td>Must</td>
+          </tr>
+          <tr>
+            <td class="req-id">RF-03</td>
+            <td>Détecter / estimer les lignes de voie (continue / discontinue si labels disponibles)</td>
+            <td>Must</td>
+          </tr>
+          <tr>
+            <td class="req-id">RF-04</td>
+            <td>Localiser les plaques d’immatriculation (bounding boxes)</td>
+            <td>Must</td>
+          </tr>
+          <tr>
+            <td class="req-id">RF-05</td>
+            <td>Suivre les véhicules d’une frame à l’autre (track_id stable)</td>
+            <td>Must</td>
+          </tr>
+          <tr>
+            <td class="req-id">RF-06</td>
+            <td>Estimer la vitesse (absolue si calibré, sinon relative / proxy)</td>
+            <td>Must</td>
+          </tr>
+          <tr>
+            <td class="req-id">RF-07</td>
+            <td>Détecter des infractions de base (cut-in / franchissement de ligne)</td>
+            <td>Must</td>
+          </tr>
+          <tr>
+            <td class="req-id">RF-08</td>
+            <td>Lancer l’OCR plaque uniquement si violation confirmée</td>
+            <td>Must</td>
+          </tr>
+          <tr>
+            <td class="req-id">RF-09</td>
+            <td>Générer une vidéo annotée et un rapport d’événements</td>
+            <td>Must</td>
+          </tr>
+          <tr>
+            <td class="req-id">RF-10</td>
+            <td>Permettre le ré-entraînement du modèle à partir des données encadrante</td>
+            <td>Must</td>
+          </tr>
+          <tr>
+            <td class="req-id">RF-11</td>
+            <td>Interface simple de démonstration (CLI ou UI légère)</td>
+            <td>Should</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="page-footer"><span>EMSI — IA &amp; Data</span><span>5</span></div>
+  </section>
+
+  <!-- ===================== PAGE 6 ===================== -->
+  <section class="page">
+    <div class="content">
+      <div class="page-header">
+        <img src="assets/emsi-logo.png" alt="EMSI" />
+        <span>Cahier des Charges — Smart Road Vision</span>
+      </div>
+
+      <h1 id="s7">7. Besoins non fonctionnels</h1>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Exigence</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="req-id">RNF-01</td>
+            <td><strong>Confidentialité</strong> : aucune plaque textuelle stockée hors cas d’infraction.</td>
+          </tr>
+          <tr>
+            <td class="req-id">RNF-02</td>
+            <td><strong>Reproductibilité</strong> : scripts d’entraînement / inference documentés et versionnés.</td>
+          </tr>
+          <tr>
+            <td class="req-id">RNF-03</td>
+            <td><strong>Modularité</strong> : détection, tracking, règles et OCR séparés et remplaçables.</td>
+          </tr>
+          <tr>
+            <td class="req-id">RNF-04</td>
+            <td><strong>Portabilité</strong> : exécution locale Python (Windows/Linux), GPU optionnel.</td>
+          </tr>
+          <tr>
+            <td class="req-id">RNF-05</td>
+            <td><strong>Traçabilité</strong> : chaque événement contient timestamp, track_id, type, preuves.</td>
+          </tr>
+          <tr>
+            <td class="req-id">RNF-06</td>
+            <td><strong>Qualité modèle</strong> : suivi mAP / recall par classe sur jeu de validation.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h1 id="s8">8. Contraintes et hypothèses</h1>
+      <ul>
+        <li>Les données sont fournies par l’encadrante ; l’annotation peut être partielle ou absente.</li>
+        <li>Phase 1 = vidéos enregistrées uniquement (pas de capteur live).</li>
+        <li>Sans calibration caméra, la vitesse sera une estimation relative ou semi-calibrée.</li>
+        <li>Les classes exactes dépendront de la taxonomie du dataset fourni.</li>
+        <li>Stack cible : Python, YOLO (Ultralytics), OpenCV, tracker (ByteTrack/BoT-SORT), OCR conditionnel.</li>
+      </ul>
+    </div>
+    <div class="page-footer"><span>EMSI — IA &amp; Data</span><span>6</span></div>
+  </section>
+
+  <!-- ===================== PAGE 7 ===================== -->
+  <section class="page">
+    <div class="content">
+      <div class="page-header">
+        <img src="assets/emsi-logo.png" alt="EMSI" />
+        <span>Cahier des Charges — Smart Road Vision</span>
+      </div>
+
+      <h1 id="s9">9. Architecture et approche technique</h1>
+      <div class="arch">Vidéo enregistrée
+        │
+        ▼
+┌───────────────────┐
+│  Détection YOLO   │  véhicules / lignes / plaques
+└─────────┬─────────┘
+          │
+          ▼
+┌───────────────────┐
+│  Tracking multi-  │  association temporelle (track_id)
+│  objets           │
+└─────────┬─────────┘
+          │
+          ├──────────────► Estimation de vitesse
+          │
+          ▼
+┌───────────────────┐
+│  Moteur de règles │  cut-in, ligne continue, etc.
+│  d’infractions    │
+└─────────┬─────────┘
+          │
+     violation ?
+     /         \
+   Non          Oui
+    │            │
+    │            ▼
+    │     OCR plaque + enregistrement
+    │
+    ▼
+Rapport + vidéo annotée
+(IDs anonymes sans texte de plaque)</div>
+
+      <h3>Composants principaux</h3>
+      <ul>
+        <li><strong>Data prep</strong> : extraction de frames, conversion labels YOLO, splits train/val/test.</li>
+        <li><strong>Training</strong> : fine-tuning YOLO multi-classes.</li>
+        <li><strong>Inference pipeline</strong> : détection → tracking → vitesse → règles → OCR conditionnel.</li>
+        <li><strong>Reporting</strong> : JSON/CSV + vidéo annotée + clips d’évidence.</li>
+      </ul>
+    </div>
+    <div class="page-footer"><span>EMSI — IA &amp; Data</span><span>7</span></div>
+  </section>
+
+  <!-- ===================== PAGE 8 ===================== -->
+  <section class="page">
+    <div class="content">
+      <div class="page-header">
+        <img src="assets/emsi-logo.png" alt="EMSI" />
+        <span>Cahier des Charges — Smart Road Vision</span>
+      </div>
+
+      <h1 id="s10">10. Données et confidentialité</h1>
+      <h2>10.1 Données d’entrée</h2>
+      <ul>
+        <li>Vidéos / images routières fournies par l’encadrante.</li>
+        <li>Si non annotées : campagne d’annotation (véhicules, lignes, plaques).</li>
+        <li>Métadonnées utiles si disponibles : FPS, résolution, type de caméra.</li>
+      </ul>
+
+      <h2>10.2 Règle de confidentialité (exigence dure)</h2>
+      <div class="privacy">
+        <strong>Principe :</strong> le système ne doit jamais enregistrer ni exporter le texte d’une plaque
+        sauf si une infraction a été confirmée pour le véhicule concerné.
+        Hors infraction, seuls des identifiants anonymes (<code>track_id</code>) sont conservés.
+      </div>
+
+      <h2>10.3 Sorties</h2>
+      <ul>
+        <li>Vidéo annotée (boîtes, IDs, indicateurs d’événements).</li>
+        <li>Journal d’infractions : horodatage, type, vitesse estimée, plaque (si violation), chemin preuve.</li>
+      </ul>
+
+      <h1 id="s11">11. Phasage et planning prévisionnel</h1>
+
+      <div class="phase">
+        <div class="phase-badge">Phase 0<br />Sem. 1</div>
+        <div>
+          <strong>Cadrage &amp; cahier des charges</strong><br />
+          Vision, exigences, structure dépôt, réception / inspection des données.
+        </div>
+      </div>
+      <div class="phase">
+        <div class="phase-badge">Phase 1<br />Sem. 2–4</div>
+        <div>
+          <strong>Données &amp; entraînement détection</strong><br />
+          Préparation dataset, annotation si besoin, entraînement YOLO, évaluation mAP.
+        </div>
+      </div>
+      <div class="phase">
+        <div class="phase-badge">Phase 2<br />Sem. 5–6</div>
+        <div>
+          <strong>Tracking, vitesse, infractions</strong><br />
+          Association temporelle, estimation de vitesse, règles cut-in / lignes.
+        </div>
+      </div>
+      <div class="phase">
+        <div class="phase-badge">Phase 3<br />Sem. 7–8</div>
+        <div>
+          <strong>OCR conditionnel &amp; démo</strong><br />
+          Plaque uniquement si violation, rapport final, démonstration sur vidéos de test.
+        </div>
+      </div>
+
+      <p style="margin-top:8px;color:var(--muted);font-size:10pt;">
+        Planning indicatif, ajustable selon la date de livraison et la qualité des données.
+      </p>
+    </div>
+    <div class="page-footer"><span>EMSI — IA &amp; Data</span><span>8</span></div>
+  </section>
+
+  <!-- ===================== PAGE 9 ===================== -->
+  <section class="page">
+    <div class="content">
+      <div class="page-header">
+        <img src="assets/emsi-logo.png" alt="EMSI" />
+        <span>Cahier des Charges — Smart Road Vision</span>
+      </div>
+
+      <h1 id="s12">12. Livrables</h1>
+      <table>
+        <thead>
+          <tr>
+            <th>Livrable</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Cahier des charges</td>
+            <td>Le présent document (vision, exigences, phasage)</td>
+          </tr>
+          <tr>
+            <td>Code source</td>
+            <td>Pipeline entraînement + inference hors-ligne</td>
+          </tr>
+          <tr>
+            <td>Modèle entraîné</td>
+            <td>Poids YOLO et configs associés</td>
+          </tr>
+          <tr>
+            <td>Démo vidéo</td>
+            <td>Vidéo annotée sur séquences de test</td>
+          </tr>
+          <tr>
+            <td>Rapports d’événements</td>
+            <td>JSON/CSV des infractions détectées</td>
+          </tr>
+          <tr>
+            <td>Documentation</td>
+            <td>README : installation, train, run, privacy</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h1 id="s13">13. Critères d’acceptation</h1>
+      <ul>
+        <li>Le modèle détecte au minimum les véhicules sur les vidéos de test.</li>
+        <li>Le pipeline produit une vidéo annotée et un journal d’événements.</li>
+        <li>Une infraction de démonstration (ex. cut-in / franchissement) est détectable sur au moins une séquence de test.</li>
+        <li>Aucune plaque textuelle n’apparaît dans les exports hors cas <em>violation=true</em>.</li>
+        <li>Les scripts d’entraînement sont exécutables une fois les données placées dans l’arborescence prévue.</li>
+      </ul>
+
+      <h1 id="s14">14. Risques et mitigation</h1>
+      <table>
+        <thead>
+          <tr>
+            <th>Risque</th>
+            <th>Impact</th>
+            <th>Mitigation</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Données non annotées / insuffisantes</td>
+            <td>Élevé</td>
+            <td>Pipeline d’annotation + transfer learning + dataset public de smoke-test</td>
+          </tr>
+          <tr>
+            <td>Conditions difficiles (nuit, flou, pluie)</td>
+            <td>Élevé</td>
+            <td>Augmentations, fine-tuning ciblé, seuils de confiance</td>
+          </tr>
+          <tr>
+            <td>Vitesse non calibrée</td>
+            <td>Moyen</td>
+            <td>Vitesse relative / proxy + documentation claire des limites</td>
+          </tr>
+          <tr>
+            <td>Faux positifs d’infraction</td>
+            <td>Élevé</td>
+            <td>Règles prudentes, score de confiance, revue manuelle des clips</td>
+          </tr>
+          <tr>
+            <td>Fuite de données plaques</td>
+            <td>Élevé</td>
+            <td>OCR gated + tests automatiques d’absence de plaque hors violation</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="page-footer"><span>EMSI — IA &amp; Data</span><span>9</span></div>
+  </section>
+
+  <!-- ===================== PAGE 10 ===================== -->
+  <section class="page">
+    <div class="content">
+      <div class="page-header">
+        <img src="assets/emsi-logo.png" alt="EMSI" />
+        <span>Cahier des Charges — Smart Road Vision</span>
+      </div>
+
+      <h1 id="s15">15. Conclusion</h1>
+      <p>
+        Ce cahier des charges définit la vision et le cadre du PFA <strong>Smart Road Vision</strong> :
+        un système de vision par ordinateur pour comprendre la scène routière, estimer les
+        comportements à risque et documenter les infractions, tout en protégeant la vie privée
+        par un enregistrement de plaque strictement conditionnel.
+      </p>
+      <p>
+        La Phase 1 se concentre sur l’entraînement du modèle et le traitement de vidéos
+        enregistrées. L’évolution vers des caméras embarquées temps réel constituera une
+        perspective naturelle une fois les briques de détection, de suivi et de règles stabilisées.
+      </p>
+
+      <p style="margin-top:48px;text-align:center;color:var(--emsi-green-dark);font-family:'Cormorant Garamond',Georgia,serif;font-size:13pt;">
+        EMSI — Année universitaire 2026–2027<br />
+        <span style="font-size:11pt;color:var(--muted);">Document de cadrage du Projet de Fin d’Année</span>
+      </p>
+    </div>
+    <div class="page-footer"><span>EMSI — IA &amp; Data</span><span>10</span></div>
+  </section>
+
+</body>
+</html>

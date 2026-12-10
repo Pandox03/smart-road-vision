@@ -1,0 +1,29 @@
+# Portable YOLO dataset config (relative to this file's project root usage)
+path: ../data/yolo/traffic_violation
+train: images/train
+val: images/val
+nc: 23
+names:
+  - person
+  - car
+  - truck
+  - bus
+  - motorcycle
+  - red light
+  - green light
+  - stop sign
+  - no entry
+  - no overtaking
+  - speed limit 20
+  - speed limit 30
+  - speed limit 40
+  - speed limit 50
+  - speed limit 60
+  - speed limit 70
+  - speed limit 80
+  - speed limit 100
+  - speed limit 120
+  - no left turn
+  - no right turn
+  - no stopping
+  - no u-turn
