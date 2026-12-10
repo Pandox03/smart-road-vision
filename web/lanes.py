@@ -316,6 +316,8 @@ def detect_lanes(
 
     n_solid = 0
     n_dashed = 0
+    solid_curves: list[np.ndarray] = []
+    dashed_curves: list[np.ndarray] = []
     y_bottom = h - 1
     y_top = int(0.52 * h)
 
@@ -336,15 +338,23 @@ def detect_lanes(
             line_type = _classify_polyline(markings, valid, pts)
             if line_type == "solid":
                 cv2.polylines(overlay, [pts], False, (0, 235, 90), 6, cv2.LINE_AA)
+                solid_curves.append(pts)
                 n_solid += 1
             elif line_type == "dashed":
                 _draw_dashed_polyline(overlay, pts, (0, 215, 255), thickness=5)
+                dashed_curves.append(pts)
                 n_dashed += 1
 
     if n_solid > 0 or n_dashed > 0:
         _draw_legend(overlay, n_solid, n_dashed)
 
-    stats = {"total": n_solid + n_dashed, "solid": n_solid, "dashed": n_dashed}
+    stats = {
+        "total": n_solid + n_dashed,
+        "solid": n_solid,
+        "dashed": n_dashed,
+        "solid_curves": solid_curves,
+        "dashed_curves": dashed_curves,
+    }
     return overlay, stats
 
 

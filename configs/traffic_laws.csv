@@ -1,0 +1,6 @@
+violation_code,law_name,feature_column,operator,threshold,trigger_ocr,description
+1,speeding,speed_excess_kmh,>,10.0,1,Vehicle speed exceeds posted/default speed limit by more than 10 km/h
+2,solid_line_crossing,crossed_solid_line,==,1,1,Vehicle crossed a continuous (solid) lane marking
+3,red_light_running,red_light_active,==,1,1,Vehicle moving through intersection while red traffic light is active
+4,no_helmet,no_helmet_det,==,1,1,Motorcycle rider detected without helmet
+5,illegal_overtaking,illegal_overtaking_det,==,1,1,Illegal overtaking detected visually or under no-overtaking sign

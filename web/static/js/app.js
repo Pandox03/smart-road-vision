@@ -96,7 +96,8 @@
       tracks.slice(0, 40).forEach((t) => {
         const row = document.createElement("div");
         row.className = "track-item";
-        row.innerHTML = `<strong>${t.label}</strong><span>${t.frames_seen} frames</span>`;
+        const spd = t.avg_speed_kmh != null ? ` · ~${Math.round(t.avg_speed_kmh)} km/h` : "";
+        row.innerHTML = `<strong>${t.label}</strong><span>${t.frames_seen} frames${spd}</span>`;
         trackList.appendChild(row);
       });
     }

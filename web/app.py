@@ -14,6 +14,8 @@ from flask import Flask, jsonify, render_template, request, send_from_directory,
 from ultralytics import YOLO
 
 from lanes import detect_lanes, draw_lanes
+from speed import SpeedEstimator, draw_speed_badge
+from violations import ViolationEngine, draw_violation_tag
 
 ROOT = Path(__file__).resolve().parents[1]
 # COCO vehicle model works on real dashcam/highway clips.
@@ -23,7 +25,7 @@ SIGN_WEIGHTS = ROOT / "models" / "best_traffic_violation_yolo11n.pt"
 RUNS = ROOT / "outputs" / "web_runs"
 RUNS.mkdir(parents=True, exist_ok=True)
 
-BUILD_ID = "lanes-solid-dashed-20261210"
+BUILD_ID = "violations-table-20261210"
 
 # COCO class ids we care about for road traffic
 COCO_ROAD_CLASSES = [0, 1, 2, 3, 5, 7]  # person, bicycle, car, motorcycle, bus, truck
@@ -224,6 +226,8 @@ def detect():
     frames_with_lanes = 0
     solid_line_hits = 0
     dashed_line_hits = 0
+    speed_est = SpeedEstimator(fps=fps, vid_stride=vid_stride)
+    violation_engine = ViolationEngine(default_speed_limit_kmh=80)
 
     with _model_lock:
         reset_trackers(vehicle_model)
@@ -251,6 +255,7 @@ def detect():
             plotted = result.plot()
 
             # Signs/lights: fine-tuned model (domain-specific), no tracking needed
+            active_signs: set[str] = set()
             if sign_model is not None:
                 sign_result = sign_model.predict(
                     source=frame,
@@ -265,7 +270,10 @@ def detect():
                     for b in sign_result.boxes:
                         cls_id = int(b.cls.item())
                         if cls_id in SIGN_CLASSES:
-                            class_counts[sign_result.names[cls_id]] += 1
+                            sname = sign_result.names[cls_id]
+                            class_counts[sname] += 1
+                            active_signs.add(sname)
+            violation_engine.update_scene_signs(list(active_signs))
 
             # Lane lines: OpenCV with vehicle masking + solid vs dashed classification
             vehicle_boxes: list[tuple[int, int, int, int]] = []
@@ -289,6 +297,7 @@ def detect():
 
             if nbox:
                 frames_with_det += 1
+                xyxys = result.boxes.xyxy.cpu().numpy()
                 for i, b in enumerate(result.boxes):
                     cls_id = int(b.cls.item())
                     name = result.names[cls_id]
@@ -298,6 +307,27 @@ def detect():
                         track_frames[tid] += 1
                         if tid not in track_meta:
                             track_meta[tid] = {"id": tid, "class": name}
+                        xyxy = tuple(float(v) for v in xyxys[i])
+                        spd = speed_est.update(tid, name, xyxy, frame_idx)
+                        v_row = violation_engine.evaluate_vehicle(
+                            frame_idx=frame_idx,
+                            track_id=tid,
+                            vehicle_class=name,
+                            xyxy=xyxy,
+                            speed_kmh=spd,
+                            solid_curves=lane_stats.get("solid_curves", []),
+                            dashed_curves=lane_stats.get("dashed_curves", []),
+                            active_signs=active_signs,
+                        )
+                        draw_speed_badge(
+                            plotted,
+                            tuple(map(int, xyxy)),
+                            spd,
+                            limit_kmh=violation_engine.active_speed_limit_kmh,
+                        )
+                        if v_row["is_violation"] == 1:
+                            law_label = violation_engine.confirmed_violations.get(tid, {}).get("law_name", "law")
+                            draw_violation_tag(plotted, tuple(map(int, xyxy)), law_label)
 
                 if len(previews) < 12:
                     preview_name = f"frame_{frame_idx:05d}.jpg"
@@ -324,6 +354,7 @@ def detect():
     cap.release()
 
     out_path = run_dir / "annotated.mp4"
+    csv_path = violation_engine.export_csv(run_dir / "violations_table.csv")
     try:
         write_browser_mp4(annotated_frames, out_path, out_fps)
     except Exception as exc:  # noqa: BLE001
@@ -331,11 +362,14 @@ def detect():
 
     tracks = []
     for tid, meta in sorted(track_meta.items(), key=lambda x: x[0]):
+        spd_summary = speed_est.track_summary(tid)
         tracks.append(
             {
                 "id": tid,
                 "class": meta["class"],
                 "frames_seen": int(track_frames[tid]),
+                "avg_speed_kmh": spd_summary["avg_speed_kmh"],
+                "max_speed_kmh": spd_summary["max_speed_kmh"],
                 "label": f"{meta['class']} #{tid}",
             }
         )
@@ -358,6 +392,10 @@ def detect():
             "classes": classes,
             "previews": previews,
             "video_url": url_for("serve_output", run_id=run_id, filename="annotated.mp4"),
+            "csv_url": url_for("serve_output", run_id=run_id, filename=csv_path.name),
+            "violations_count": len(violation_engine.confirmed_violations),
+            "violations": list(violation_engine.confirmed_violations.values()),
+            "table_rows": len(violation_engine.rows),
             "download_name": f"tracked_{Path(video.filename).stem}.mp4",
             "tracking": True,
             "lanes": True,
