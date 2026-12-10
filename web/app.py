@@ -23,7 +23,7 @@ SIGN_WEIGHTS = ROOT / "models" / "best_traffic_violation_yolo11n.pt"
 RUNS = ROOT / "outputs" / "web_runs"
 RUNS.mkdir(parents=True, exist_ok=True)
 
-BUILD_ID = "lanes-bytetrack-20260312"
+BUILD_ID = "lanes-solid-dashed-20261210"
 
 # COCO class ids we care about for road traffic
 COCO_ROAD_CLASSES = [0, 1, 2, 3, 5, 7]  # person, bicycle, car, motorcycle, bus, truck
@@ -222,7 +222,8 @@ def detect():
     processed = 0
     frames_with_det = 0
     frames_with_lanes = 0
-    total_lane_segments = 0
+    solid_line_hits = 0
+    dashed_line_hits = 0
 
     with _model_lock:
         reset_trackers(vehicle_model)
@@ -266,12 +267,18 @@ def detect():
                         if cls_id in SIGN_CLASSES:
                             class_counts[sign_result.names[cls_id]] += 1
 
-            # Lane lines: classical OpenCV (Canny + Hough) — no extra model
-            lane_overlay, n_lane_seg = detect_lanes(frame)
+            # Lane lines: OpenCV with vehicle masking + solid vs dashed classification
+            vehicle_boxes: list[tuple[int, int, int, int]] = []
+            if result.boxes is not None and len(result.boxes):
+                for xyxy in result.boxes.xyxy.cpu().numpy():
+                    vehicle_boxes.append(tuple(map(int, xyxy)))
+
+            lane_overlay, lane_stats = detect_lanes(frame, vehicle_boxes=vehicle_boxes)
             plotted = draw_lanes(plotted, lane_overlay)
-            if n_lane_seg:
+            if lane_stats["total"] > 0:
                 frames_with_lanes += 1
-                total_lane_segments += n_lane_seg
+                solid_line_hits += lane_stats["solid"]
+                dashed_line_hits += lane_stats["dashed"]
 
             annotated_frames.append(plotted)
 
@@ -343,7 +350,8 @@ def detect():
             "processed": processed,
             "frames_with_det": frames_with_det,
             "frames_with_lanes": frames_with_lanes,
-            "lane_segments": total_lane_segments,
+            "solid_line_hits": solid_line_hits,
+            "dashed_line_hits": dashed_line_hits,
             "total_detections": int(sum(class_counts.values())),
             "unique_tracks": len(tracks),
             "tracks": tracks,
