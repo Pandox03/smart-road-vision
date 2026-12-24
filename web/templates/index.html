@@ -63,7 +63,10 @@
     <section class="results" id="results">
       <div class="results-head">
         <h2>Tracking results</h2>
-        <a class="pill" id="downloadLink" href="#" download>Download annotated video</a>
+        <div class="results-actions">
+          <a class="pill" id="csvLink" href="#" download hidden>Download violations CSV</a>
+          <a class="pill" id="downloadLink" href="#" download>Download annotated video</a>
+        </div>
       </div>
 
       <div class="metrics">
@@ -72,6 +75,7 @@
         <div class="metric"><span>Unique tracks</span><strong id="mTracks">0</strong></div>
         <div class="metric"><span>Lane frames</span><strong id="mLanes">0</strong></div>
         <div class="metric"><span>Classes found</span><strong id="mClasses">0</strong></div>
+        <div class="metric"><span>Violations</span><strong id="mViolations">0</strong></div>
       </div>
 
       <div class="grid-2">
@@ -85,6 +89,11 @@
           <h3 style="margin-top:1.1rem;">Classes detected</h3>
           <div class="bars" id="bars"></div>
         </div>
+      </div>
+
+      <div class="panel" style="margin-top:1rem;">
+        <h3>Violations</h3>
+        <div class="track-list violation-list" id="violationList"></div>
       </div>
 
       <div class="panel" style="margin-top:1rem;">

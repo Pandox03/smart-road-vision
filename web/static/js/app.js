@@ -61,6 +61,7 @@
     fileName.textContent = "No file selected";
     runBtn.disabled = true;
     results.classList.remove("visible");
+    document.getElementById("csvLink").hidden = true;
   });
 
   const showOverlay = (msg) => {
@@ -75,6 +76,7 @@
     document.getElementById("mTracks").textContent = data.unique_tracks ?? 0;
     document.getElementById("mLanes").textContent = data.frames_with_lanes ?? 0;
     document.getElementById("mClasses").textContent = data.classes.length;
+    document.getElementById("mViolations").textContent = data.violations_count ?? 0;
 
     const video = document.getElementById("resultVideo");
     video.src = data.video_url + "?t=" + Date.now();
@@ -87,6 +89,15 @@
     dl.href = data.video_url;
     dl.download = data.download_name || "tracked.mp4";
 
+    const csv = document.getElementById("csvLink");
+    if (data.csv_url) {
+      csv.href = data.csv_url;
+      csv.download = "violations_table.csv";
+      csv.hidden = false;
+    } else {
+      csv.hidden = true;
+    }
+
     const trackList = document.getElementById("trackList");
     trackList.innerHTML = "";
     const tracks = data.tracks || [];
@@ -95,10 +106,26 @@
     } else {
       tracks.slice(0, 40).forEach((t) => {
         const row = document.createElement("div");
-        row.className = "track-item";
+        row.className = t.violation ? "track-item is-violation" : "track-item";
         const spd = t.avg_speed_kmh != null ? ` · ~${Math.round(t.avg_speed_kmh)} km/h` : "";
-        row.innerHTML = `<strong>${t.label}</strong><span>${t.frames_seen} frames${spd}</span>`;
+        const viol = t.violation ? ` · ${t.violation}` : "";
+        row.innerHTML = `<strong>${t.label}</strong><span>${t.frames_seen} frames${spd}${viol}</span>`;
         trackList.appendChild(row);
+      });
+    }
+
+    const violationList = document.getElementById("violationList");
+    violationList.innerHTML = "";
+    const violations = data.violations || [];
+    if (!violations.length) {
+      violationList.innerHTML = "<div class='track-item'><span>No violations detected on this clip</span></div>";
+    } else {
+      violations.forEach((v) => {
+        const row = document.createElement("div");
+        row.className = "track-item is-violation";
+        const law = (v.law_name || "violation").replaceAll("_", " ");
+        row.innerHTML = `<strong>${v.vehicle_class} #${v.track_id}</strong><span>${law} · frame ${v.frame_idx} · ${v.speed_kmh} / ${v.speed_limit_kmh} km/h</span>`;
+        violationList.appendChild(row);
       });
     }
 
@@ -121,10 +148,10 @@
     data.previews.forEach((p) => {
       const ids = (p.track_ids || []).join(", ");
       const fig = document.createElement("figure");
-      fig.className = "frame";
+      fig.className = p.violation ? "frame is-violation" : "frame";
       fig.innerHTML = `
         <img src="${p.url}" alt="Tracked frame ${p.frame_index}" loading="lazy" />
-        <figcaption>Frame ${p.frame_index} · ${p.detections} object(s)${ids ? ` · IDs ${ids}` : ""}</figcaption>
+        <figcaption>Frame ${p.frame_index} · ${p.detections} object(s)${ids ? ` · IDs ${ids}` : ""}${p.violation ? " · violation" : ""}</figcaption>
       `;
       frames.appendChild(fig);
     });

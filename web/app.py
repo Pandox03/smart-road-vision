@@ -25,7 +25,7 @@ SIGN_WEIGHTS = ROOT / "models" / "best_traffic_violation_yolo11n.pt"
 RUNS = ROOT / "outputs" / "web_runs"
 RUNS.mkdir(parents=True, exist_ok=True)
 
-BUILD_ID = "speed-lane-fusion-20261224"
+BUILD_ID = "violations-ui-20261224"
 
 
 def _patch_lap_fallback() -> None:
@@ -327,13 +327,12 @@ def detect():
                 solid_line_hits += lane_stats["solid"]
                 dashed_line_hits += lane_stats["dashed"]
 
-            annotated_frames.append(plotted)
-
             nbox = 0 if result.boxes is None else len(result.boxes)
             ids = None
             if result.boxes is not None and result.boxes.id is not None:
                 ids = result.boxes.id.cpu().numpy().astype(int)
 
+            frame_has_violation = False
             if nbox:
                 frames_with_det += 1
                 xyxys = result.boxes.xyxy.cpu().numpy()
@@ -365,10 +364,13 @@ def detect():
                             limit_kmh=violation_engine.active_speed_limit_kmh,
                         )
                         if v_row["is_violation"] == 1:
+                            frame_has_violation = True
                             law_label = violation_engine.confirmed_violations.get(tid, {}).get("law_name", "law")
                             draw_violation_tag(plotted, tuple(map(int, xyxy)), law_label)
 
-                if len(previews) < 12:
+                early_preview = len(previews) < 8
+                violation_previews = sum(1 for p in previews if p.get("violation"))
+                if early_preview or (frame_has_violation and violation_previews < 4):
                     preview_name = f"frame_{frame_idx:05d}.jpg"
                     cv2.imwrite(str(frames_dir / preview_name), plotted)
                     active_ids = [int(x) for x in ids.tolist()] if ids is not None else []
@@ -377,6 +379,7 @@ def detect():
                             "frame_index": frame_idx,
                             "detections": nbox,
                             "track_ids": active_ids,
+                            "violation": frame_has_violation,
                             "url": url_for(
                                 "serve_output",
                                 run_id=run_id,
@@ -385,6 +388,7 @@ def detect():
                         }
                     )
 
+            annotated_frames.append(plotted)
             processed += 1
             frame_idx += 1
 
@@ -402,6 +406,7 @@ def detect():
     tracks = []
     for tid, meta in sorted(track_meta.items(), key=lambda x: x[0]):
         spd_summary = speed_est.track_summary(tid)
+        confirmed = violation_engine.confirmed_violations.get(tid)
         tracks.append(
             {
                 "id": tid,
@@ -410,6 +415,7 @@ def detect():
                 "avg_speed_kmh": spd_summary["avg_speed_kmh"],
                 "max_speed_kmh": spd_summary["max_speed_kmh"],
                 "label": f"{meta['class']} #{tid}",
+                "violation": confirmed["law_name"] if confirmed else None,
             }
         )
 

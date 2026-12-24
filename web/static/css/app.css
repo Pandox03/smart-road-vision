@@ -266,6 +266,13 @@ button:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
   margin-bottom: 1rem;
 }
 
+.results-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
 .results-head h2 {
   font-family: var(--font-display);
   font-size: 1.8rem;
@@ -275,7 +282,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
 
 .metrics {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 0.8rem;
   margin-bottom: 1rem;
 }
@@ -384,6 +391,19 @@ video {
 
 .track-item span { color: var(--muted); }
 
+.violation-list {
+  max-height: 280px;
+}
+
+.track-item.is-violation {
+  background: rgba(185, 28, 28, 0.08);
+  border-color: rgba(185, 28, 28, 0.22);
+}
+
+.track-item.is-violation span {
+  color: var(--danger);
+}
+
 .bars { display: grid; gap: 0.55rem; }
 .bar-row { display: grid; grid-template-columns: 110px 1fr 42px; gap: 0.55rem; align-items: center; }
 .bar-row span { font-size: 0.78rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -428,6 +448,14 @@ video {
   padding: 0.55rem 0.7rem 0.7rem;
   font-size: 0.75rem;
   color: var(--muted);
+}
+
+.frame.is-violation {
+  border-color: rgba(185, 28, 28, 0.45);
+}
+
+.frame.is-violation figcaption {
+  color: var(--danger);
 }
 
 .overlay {
