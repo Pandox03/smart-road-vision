@@ -25,7 +25,7 @@ SIGN_WEIGHTS = ROOT / "models" / "best_traffic_violation_yolo11n.pt"
 RUNS = ROOT / "outputs" / "web_runs"
 RUNS.mkdir(parents=True, exist_ok=True)
 
-BUILD_ID = "violations-table-20261210"
+BUILD_ID = "speed-lane-fusion-20261224"
 
 
 def _patch_lap_fallback() -> None:
@@ -272,6 +272,9 @@ def detect():
                 frame_idx += 1
                 continue
 
+            if frame_idx == 0 or processed == 0:
+                speed_est.set_frame_size(frame.shape[1], frame.shape[0])
+
             device = get_device()
             # Vehicles: COCO YOLO11n + ByteTrack (stable IDs on real road video)
             result = vehicle_model.track(
@@ -314,6 +317,10 @@ def detect():
                     vehicle_boxes.append(tuple(map(int, xyxy)))
 
             lane_overlay, lane_stats = detect_lanes(frame, vehicle_boxes=vehicle_boxes)
+            speed_est.set_lane_curves(
+                list(lane_stats.get("solid_curves", [])) + list(lane_stats.get("dashed_curves", [])),
+                vehicle_boxes=vehicle_boxes,
+            )
             plotted = draw_lanes(plotted, lane_overlay)
             if lane_stats["total"] > 0:
                 frames_with_lanes += 1
