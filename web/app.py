@@ -14,6 +14,7 @@ from flask import Flask, jsonify, render_template, request, send_from_directory,
 from ultralytics import YOLO
 
 from lanes import detect_lanes, draw_lanes
+from plates import PlateReader, draw_plate_tag
 from speed import SpeedEstimator, draw_speed_badge
 from violations import ViolationEngine, draw_violation_tag
 
@@ -22,10 +23,11 @@ ROOT = Path(__file__).resolve().parents[1]
 VEHICLE_WEIGHTS = ROOT / "yolo11n.pt"
 # Fine-tuned model is strong on dataset-style traffic signs / lights.
 SIGN_WEIGHTS = ROOT / "models" / "best_traffic_violation_yolo11n.pt"
+PLATE_WEIGHTS = ROOT / "models" / "license_plate_yolov8n.pt"
 RUNS = ROOT / "outputs" / "web_runs"
 RUNS.mkdir(parents=True, exist_ok=True)
 
-BUILD_ID = "violations-ui-20261224"
+BUILD_ID = "far-speed-guard-20261224"
 
 
 def _patch_lap_fallback() -> None:
@@ -64,6 +66,7 @@ app = Flask(
 
 _vehicle_model: YOLO | None = None
 _sign_model: YOLO | None = None
+_plate_reader: PlateReader | None = None
 _model_lock = threading.Lock()
 _infer_device: str | int | None = None
 
@@ -103,6 +106,13 @@ def get_sign_model() -> YOLO | None:
             return None
         _sign_model = YOLO(str(SIGN_WEIGHTS))
     return _sign_model
+
+
+def get_plate_reader() -> PlateReader:
+    global _plate_reader
+    if _plate_reader is None:
+        _plate_reader = PlateReader(PLATE_WEIGHTS)
+    return _plate_reader
 
 
 def reset_trackers(model: YOLO) -> None:
@@ -199,6 +209,8 @@ def health():
             "gpu_name": gpu_name,
             "vehicle_weights": str(VEHICLE_WEIGHTS.name),
             "sign_weights": str(SIGN_WEIGHTS.name) if SIGN_WEIGHTS.exists() else None,
+            "plate_weights": str(PLATE_WEIGHTS.name) if PLATE_WEIGHTS.exists() else None,
+            "ocr": "easyocr-after-violation",
             "lanes": "opencv-canny-hough",
         }
     )
@@ -229,6 +241,8 @@ def detect():
     run_dir = RUNS / run_id
     frames_dir = run_dir / "frames"
     frames_dir.mkdir(parents=True, exist_ok=True)
+    plates_dir = run_dir / "plates"
+    plates_dir.mkdir(parents=True, exist_ok=True)
 
     suffix = Path(video.filename).suffix.lower() or ".mp4"
     input_path = run_dir / f"input{suffix}"
@@ -237,6 +251,8 @@ def detect():
     try:
         vehicle_model = get_vehicle_model()
         sign_model = get_sign_model()
+        plate_reader = get_plate_reader()
+        plate_reader.reset()
     except Exception as exc:  # noqa: BLE001
         return jsonify({"error": str(exc)}), 500
 
@@ -333,6 +349,7 @@ def detect():
                 ids = result.boxes.id.cpu().numpy().astype(int)
 
             frame_has_violation = False
+            violating_now: list[tuple[int, tuple[float, float, float, float], str]] = []
             if nbox:
                 frames_with_det += 1
                 xyxys = result.boxes.xyxy.cpu().numpy()
@@ -366,7 +383,19 @@ def detect():
                         if v_row["is_violation"] == 1:
                             frame_has_violation = True
                             law_label = violation_engine.confirmed_violations.get(tid, {}).get("law_name", "law")
-                            draw_violation_tag(plotted, tuple(map(int, xyxy)), law_label)
+                            violating_now.append((tid, xyxy, law_label))
+
+                # OCR only after a confirmed violation on this frame.
+                ocr_targets = [
+                    (tid, xyxy)
+                    for tid, xyxy, _ in violating_now
+                    if violation_engine.confirmed_violations.get(tid, {}).get("trigger_ocr") == 1
+                ]
+                if ocr_targets:
+                    plate_reader.observe(frame, frame_idx, ocr_targets, plates_dir)
+                for tid, xyxy, law_label in violating_now:
+                    draw_violation_tag(plotted, tuple(map(int, xyxy)), law_label)
+                    draw_plate_tag(plotted, tuple(map(int, xyxy)), plate_reader.text_for(tid))
 
                 early_preview = len(previews) < 8
                 violation_previews = sum(1 for p in previews if p.get("violation"))
@@ -397,6 +426,7 @@ def detect():
     cap.release()
 
     out_path = run_dir / "annotated.mp4"
+    violation_engine.attach_plates(plate_reader.results)
     csv_path = violation_engine.export_csv(run_dir / "violations_table.csv")
     try:
         write_browser_mp4(annotated_frames, out_path, out_fps)
@@ -416,6 +446,7 @@ def detect():
                 "max_speed_kmh": spd_summary["max_speed_kmh"],
                 "label": f"{meta['class']} #{tid}",
                 "violation": confirmed["law_name"] if confirmed else None,
+                "plate_text": (confirmed or {}).get("plate_text") or "",
             }
         )
 
@@ -439,7 +470,17 @@ def detect():
             "video_url": url_for("serve_output", run_id=run_id, filename="annotated.mp4"),
             "csv_url": url_for("serve_output", run_id=run_id, filename=csv_path.name),
             "violations_count": len(violation_engine.confirmed_violations),
-            "violations": list(violation_engine.confirmed_violations.values()),
+            "violations": [
+                {
+                    **item,
+                    "plate_url": (
+                        url_for("serve_output", run_id=run_id, filename=f"plates/track_{item['track_id']}.jpg")
+                        if (plates_dir / f"track_{item['track_id']}.jpg").exists()
+                        else None
+                    ),
+                }
+                for item in violation_engine.confirmed_violations.values()
+            ],
             "table_rows": len(violation_engine.rows),
             "download_name": f"tracked_{Path(video.filename).stem}.mp4",
             "tracking": True,
@@ -463,4 +504,5 @@ if __name__ == "__main__":
     print(f"Signs:    {SIGN_WEIGHTS.name if SIGN_WEIGHTS.exists() else 'none'}")
     print("Tracking: ByteTrack on vehicles")
     print("Lanes:    OpenCV Canny + Hough")
+    print("OCR:      EasyOCR after confirmed violation only")
     app.run(host="127.0.0.1", port=5005, debug=False, threaded=True)

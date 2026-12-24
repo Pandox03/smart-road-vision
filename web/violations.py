@@ -49,6 +49,7 @@ TABLE_COLUMNS = [
     "is_violation",
     "violation_code",
     "trigger_ocr",
+    "plate_text",
 ]
 
 
@@ -204,6 +205,7 @@ class ViolationEngine:
         row["is_violation"] = is_v
         row["violation_code"] = v_code
         row["trigger_ocr"] = trig_ocr
+        row["plate_text"] = ""
         self.rows.append(row)
 
         if is_v == 1 and track_id not in self.confirmed_violations:
@@ -216,8 +218,25 @@ class ViolationEngine:
                 "speed_kmh": spd,
                 "speed_limit_kmh": limit,
                 "trigger_ocr": trig_ocr,
+                "plate_text": "",
+                "plate_conf": 0.0,
+                "plate_status": "pending",
             }
         return row
+
+    def attach_plates(self, plate_results: dict[int, dict[str, Any]]) -> None:
+        """Copy OCR results onto confirmed violations and their table rows."""
+        for track_id, item in self.confirmed_violations.items():
+            plate = plate_results.get(track_id) or {}
+            item["plate_text"] = plate.get("plate_text") or ""
+            item["plate_conf"] = float(plate.get("plate_conf") or 0.0)
+            item["plate_status"] = plate.get("plate_status") or ("read" if item["plate_text"] else "unreadable")
+        for row in self.rows:
+            if int(row.get("trigger_ocr") or 0) != 1:
+                row["plate_text"] = ""
+                continue
+            plate = plate_results.get(int(row["track_id"])) or {}
+            row["plate_text"] = plate.get("plate_text") or ""
 
     def export_csv(self, out_path: Path) -> Path:
         """Write the numerical feature & violation table to CSV."""

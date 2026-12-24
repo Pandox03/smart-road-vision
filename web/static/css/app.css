@@ -404,6 +404,15 @@ video {
   color: var(--danger);
 }
 
+.plate-crop {
+  width: 92px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid rgba(18, 21, 26, 0.12);
+  background: #111;
+}
+
 .bars { display: grid; gap: 0.55rem; }
 .bar-row { display: grid; grid-template-columns: 110px 1fr 42px; gap: 0.55rem; align-items: center; }
 .bar-row span { font-size: 0.78rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

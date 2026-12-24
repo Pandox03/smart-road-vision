@@ -109,7 +109,8 @@
         row.className = t.violation ? "track-item is-violation" : "track-item";
         const spd = t.avg_speed_kmh != null ? ` · ~${Math.round(t.avg_speed_kmh)} km/h` : "";
         const viol = t.violation ? ` · ${t.violation}` : "";
-        row.innerHTML = `<strong>${t.label}</strong><span>${t.frames_seen} frames${spd}${viol}</span>`;
+        const plate = t.plate_text ? ` · ${t.plate_text}` : "";
+        row.innerHTML = `<strong>${t.label}</strong><span>${t.frames_seen} frames${spd}${viol}${plate}</span>`;
         trackList.appendChild(row);
       });
     }
@@ -124,7 +125,9 @@
         const row = document.createElement("div");
         row.className = "track-item is-violation";
         const law = (v.law_name || "violation").replaceAll("_", " ");
-        row.innerHTML = `<strong>${v.vehicle_class} #${v.track_id}</strong><span>${law} · frame ${v.frame_idx} · ${v.speed_kmh} / ${v.speed_limit_kmh} km/h</span>`;
+        const plate = v.plate_text ? v.plate_text : "plate unreadable";
+        const crop = v.plate_url ? `<img class="plate-crop" src="${v.plate_url}" alt="Plate crop for track ${v.track_id}" />` : "";
+        row.innerHTML = `<strong>${v.vehicle_class} #${v.track_id}</strong><span>${law} · frame ${v.frame_idx} · ${v.speed_kmh} / ${v.speed_limit_kmh} km/h · ${plate}</span>${crop}`;
         violationList.appendChild(row);
       });
     }

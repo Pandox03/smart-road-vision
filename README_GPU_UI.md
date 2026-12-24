@@ -4,6 +4,7 @@ Run the **Flask web UI** with:
 - **YOLO11n (COCO)** → cars / trucks / buses / motorcycles / persons
 - **Fine-tuned traffic model** → signs / lights
 - **ByteTrack** → stable vehicle IDs across frames (`car #3` stays `#3`)
+- **Plate OCR** → EasyOCR only after a confirmed violation
 - **Auto GPU** → uses CUDA when available, else CPU
 
 ---
@@ -15,6 +16,7 @@ Run the **Flask web UI** with:
 | `web/` | Flask UI (ByteTrack + hybrid detectors) |
 | `yolo11n.pt` | COCO vehicle detector |
 | `models/best_traffic_violation_yolo11n.pt` | Fine-tuned signs/lights model |
+| `models/license_plate_yolov8n.pt` | License-plate detector used before OCR |
 | `data/sample_videos/` | Test clips (Pexels highway + short demos) |
 | `setup_and_run_ui_gpu.bat` | One-click setup + launch |
 | `requirements-ui-gpu.txt` | Python deps (after CUDA torch) |

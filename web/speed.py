@@ -39,8 +39,10 @@ class SpeedEstimator:
     Lateral scale comes from vehicle width (real_width / bbox_width).
     Longitudinal scale grows as the vehicle approaches the horizon, so a car
     that is still far away is not reported much slower than the same car
-    when it gets closer. When a stable lane pair is visible, a road homography
-    gives a second speed and the two estimates are averaged only if they agree.
+    when it gets closer. Far boxes are checked for detector jumps, and a far
+    speed that runs above the track slope is pulled back to that slope.
+    When a stable lane pair is visible, a road homography gives a second speed
+    and the two estimates are averaged only if they agree.
     """
 
     def __init__(
@@ -92,6 +94,7 @@ class SpeedEstimator:
         self._valid_h_count = 0
         self._homography_frozen = False
         self._vehicle_boxes: list[tuple[int, int, int, int]] = []
+        self._far_anchor: dict[int, tuple[int, float]] = {}
         self.lane_speed_frames = 0
 
     def set_frame_size(self, frame_w: int, frame_h: int) -> None:
@@ -333,6 +336,19 @@ class SpeedEstimator:
         if self._box_clipped(x1, y1, x2, y2):
             return self._ema_kmh.get(track_id)
 
+        # Far boxes jump by several pixels when the detector flickers. Those
+        # jumps are not road motion, but the horizon scale turns them into a
+        # high speed. Keep the last stable contact point until the box settles.
+        far_now = float(y2) < 0.62 * self.frame_h
+        anchor = self._far_anchor.get(track_id)
+        if anchor is not None and far_now:
+            prev_f, prev_y = anchor
+            gap = max(int(frame_idx) - int(prev_f), 1)
+            max_step = (4.0 + 0.012 * max(prev_y - self.horizon_y, 0.0)) * gap
+            if abs(float(y2) - prev_y) > max_step:
+                return self._ema_kmh.get(track_id)
+        self._far_anchor[track_id] = (int(frame_idx), float(y2))
+
         w_px = max(float(x2 - x1), 1.0)
         self._widths[track_id].append(w_px)
         w_med = float(np.median(self._widths[track_id]))
@@ -343,7 +359,8 @@ class SpeedEstimator:
         hist = self._history[track_id]
         hist.append((frame_idx, cx, float(y2), mpp))
 
-        if len(hist) < self.min_samples:
+        need = 10 if float(y2) < 0.55 * self.frame_h else self.min_samples
+        if len(hist) < need:
             return self._ema_kmh.get(track_id)
 
         dist_m = 0.0
@@ -373,6 +390,22 @@ class SpeedEstimator:
             width_kmh = 0.0
         else:
             width_kmh = float(np.clip((dist_m / dt) * 3.6, 0.0, self.max_kmh))
+
+        # Path length grows when a far box jitters back and forth. The fitted
+        # slope ignores that back-and-forth, so a far estimate cannot run away
+        # from the motion the track actually made.
+        if float(y2) < 0.62 * self.frame_h and len(hist) >= 6:
+            rows = list(hist)
+            t = np.array([r[0] for r in rows], dtype=np.float64)
+            vx = float(np.polyfit(t, [r[1] for r in rows], 1)[0])
+            vy = float(np.polyfit(t, [r[2] for r in rows], 1)[0])
+            mpp_i = float(np.median([r[3] for r in rows]))
+            k = self._foreshorten(float(np.median([r[2] for r in rows])))
+            slope_kmh = float(
+                np.clip(np.hypot(vx * mpp_i, vy * mpp_i * k) * self.fps * 3.6, 0.0, self.max_kmh)
+            )
+            if width_kmh > slope_kmh + 10.0:
+                width_kmh = slope_kmh
 
         lane_kmh = self._lane_speed(track_id, cx, float(y2), frame_idx, dt_hint=dt)
 
